@@ -18,7 +18,19 @@ namespace Move_Together
 
         private void Init()
         {
+            GetSettings<ModSettings>();
             new Harmony("sk.movetogether").PatchAll();
+        }
+
+        public override string SettingsCategory()
+        {
+            return "MoveTogether.SettingsTitle".Translate();
+        }
+
+        public override void DoSettingsWindowContents(Rect inRect)
+        {
+            ModSettingsWindow.Draw(inRect);
+            base.DoSettingsWindowContents(inRect);
         }
     }
 }

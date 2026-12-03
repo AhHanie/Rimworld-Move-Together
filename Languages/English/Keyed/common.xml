@@ -2,5 +2,10 @@
 <LanguageData>
     <MoveTogether.LoadingLabel>Move Together Loading</MoveTogether.LoadingLabel>
     <MoveTogether.ToggleLabel>Move together</MoveTogether.ToggleLabel>
-    <MoveTogether.ToggleDesc>When enabled, this pawn takes part in group "Go here" orders: if it is faster than the slowest pawn in the order, it travels at that pawn's pace.\n\nThis applies to future group orders. Turning it off releases the pawn from its current group immediately.</MoveTogether.ToggleDesc>
+    <MoveTogether.ToggleDesc>When enabled, this pawn takes part in group "Go here" orders: if it is faster than the slowest pawn near it in the order, it travels at that pawn's pace. Pawns that are far from the rest of the group are not slowed, and do not slow the group down.\n\nThis applies to future group orders. Turning it off releases the pawn from its current group immediately.</MoveTogether.ToggleDesc>
+    <MoveTogether.SettingsTitle>Move Together</MoveTogether.SettingsTitle>
+    <MoveTogether.SettingsJoinRadius>Group distance: {0} cells</MoveTogether.SettingsJoinRadius>
+    <MoveTogether.SettingsJoinRadiusDesc>How close pawns must be to each other to move at the same pace.</MoveTogether.SettingsJoinRadiusDesc>
+    <MoveTogether.SettingsJoinRadiusExplain>Pawns farther apart than this are not paced together: a far pawn walks at full speed and is ignored when the group picks its pace. Once together, pawns separate at 1.5 times this distance.</MoveTogether.SettingsJoinRadiusExplain>
+    <MoveTogether.SettingsReset>Reset to defaults</MoveTogether.SettingsReset>
 </LanguageData>

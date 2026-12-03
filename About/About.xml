@@ -7,7 +7,7 @@
         <li>1.7</li>
     </supportedVersions>
     <description>When several drafted colonists receive the same group "Go here" order, faster pawns walk at the pace of the slowest one. Each drafted pawn gets a "Move together" toggle (on by default). Pawns with it off still receive the order but neither slow down nor set the group's pace. Giving a pawn a separate order releases it from the group. Only drafted group move orders are affected.</description>
-    <modVersion>1.0.0</modVersion>
+    <modVersion>1.1.0</modVersion>
     <url>https://steamcommunity.com/sharedfiles/filedetails/?id=3850058781</url>
     <modDependencies>
         <li>

@@ -12,15 +12,24 @@ namespace Move_Together
             public MoveGroupMember member;
             public float cardinal;
             public float diagonal;
+            public IntVec3 position;
+            public int id;
         }
 
         private const int ReconcileInterval = 30;
+        private const float HysteresisFactor = 1.5f;
 
         public static readonly Dictionary<int, PaceAdjustment> Followers = new Dictionary<int, PaceAdjustment>();
 
         public static MoveTogetherGameComponent Instance;
 
         private static readonly List<Candidate> Candidates = new List<Candidate>();
+        private static readonly List<int> Parents = new List<int>();
+        private static readonly List<int> ClusterSizes = new List<int>();
+        private static readonly List<int> ClusterPace = new List<int>();
+
+        private static HashSet<long> linksPrev = new HashSet<long>();
+        private static HashSet<long> linksCur = new HashSet<long>();
 
         private HashSet<Pawn> disabled = new HashSet<Pawn>();
         private List<MoveGroupRecord> groups = new List<MoveGroupRecord>();
@@ -30,6 +39,7 @@ namespace Move_Together
         {
             Instance = this;
             Followers.Clear();
+            ClearLinks();
         }
 
         public bool IsEnabled(Pawn pawn)
@@ -114,10 +124,17 @@ namespace Move_Together
         public override void FinalizeInit()
         {
             Followers.Clear();
+            ClearLinks();
             if (groups.Count > 0)
             {
                 Reconcile();
             }
+        }
+
+        private static void ClearLinks()
+        {
+            linksPrev.Clear();
+            linksCur.Clear();
         }
 
         public override void ExposeData()
@@ -227,6 +244,7 @@ namespace Move_Together
         private void Reconcile()
         {
             Followers.Clear();
+            linksCur.Clear();
             countdown = ReconcileInterval;
             for (int g = groups.Count - 1; g >= 0; g--)
             {
@@ -245,13 +263,34 @@ namespace Move_Together
                 }
                 ApplyPace(members);
             }
+            HashSet<long> swap = linksPrev;
+            linksPrev = linksCur;
+            linksCur = swap;
+            if (groups.Count == 0)
+            {
+                ClearLinks();
+            }
+        }
+
+        private static long LinkKey(int idA, int idB)
+        {
+            return idA < idB ? ((long)idA << 32) | (uint)idB : ((long)idB << 32) | (uint)idA;
+        }
+
+        private static int Find(int x)
+        {
+            while (Parents[x] != x)
+            {
+                Parents[x] = Parents[Parents[x]];
+                x = Parents[x];
+            }
+            return x;
         }
 
         private static void ApplyPace(List<MoveGroupMember> members)
         {
+            // 1. Collect candidates.
             Candidates.Clear();
-            int pace = -1;
-            float paceCardinal = float.MinValue;
             for (int i = 0; i < members.Count; i++)
             {
                 MoveGroupMember member = members[i];
@@ -265,28 +304,77 @@ namespace Move_Together
                 {
                     continue;
                 }
-                float cardinal = member.pawn.TicksPerMoveCardinal;
-                if (cardinal > paceCardinal)
+                Pawn pawn = member.pawn;
+                Candidates.Add(new Candidate
                 {
-                    paceCardinal = cardinal;
-                    pace = Candidates.Count;
-                }
-                Candidates.Add(new Candidate { member = member, cardinal = cardinal, diagonal = member.pawn.TicksPerMoveDiagonal });
+                    member = member,
+                    cardinal = pawn.TicksPerMoveCardinal,
+                    diagonal = pawn.TicksPerMoveDiagonal,
+                    position = pawn.Position,
+                    id = pawn.thingIDNumber
+                });
             }
-            if (Candidates.Count < 2)
+            int count = Candidates.Count;
+            if (count < 2)
             {
                 return;
             }
-            float paceDiagonal = Candidates[pace].diagonal;
-            for (int i = 0; i < Candidates.Count; i++)
+
+            // 2. Link nearby pairs (with hysteresis) and cluster them.
+            float joinRadius = ModSettings.JoinRadius;
+            float leaveRadius = joinRadius * HysteresisFactor;
+            float joinSq = joinRadius * joinRadius;
+            float leaveSq = leaveRadius * leaveRadius;
+            Parents.Clear();
+            ClusterSizes.Clear();
+            ClusterPace.Clear();
+            for (int i = 0; i < count; i++)
             {
-                if (i == pace)
+                Parents.Add(i);
+                ClusterSizes.Add(0);
+                ClusterPace.Add(-1);
+            }
+            for (int i = 0; i < count; i++)
+            {
+                for (int j = i + 1; j < count; j++)
+                {
+                    float distSq = (Candidates[i].position - Candidates[j].position).LengthHorizontalSquared;
+                    long key = LinkKey(Candidates[i].id, Candidates[j].id);
+                    if (distSq <= joinSq || (distSq <= leaveSq && linksPrev.Contains(key)))
+                    {
+                        linksCur.Add(key);
+                        int rootI = Find(i);
+                        int rootJ = Find(j);
+                        if (rootI != rootJ)
+                        {
+                            Parents[rootJ] = rootI;
+                        }
+                    }
+                }
+            }
+
+            // 3. Pace each cluster of 2+ pawns by its slowest member.
+            for (int i = 0; i < count; i++)
+            {
+                int root = Find(i);
+                ClusterSizes[root]++;
+                int best = ClusterPace[root];
+                if (best < 0 || Candidates[i].cardinal > Candidates[best].cardinal)
+                {
+                    ClusterPace[root] = i;
+                }
+            }
+            for (int i = 0; i < count; i++)
+            {
+                int root = Find(i);
+                int pace = ClusterPace[root];
+                if (ClusterSizes[root] < 2 || i == pace)
                 {
                     continue;
                 }
                 Candidate candidate = Candidates[i];
-                float extraCardinal = paceCardinal - candidate.cardinal;
-                float extraDiagonal = paceDiagonal - candidate.diagonal;
+                float extraCardinal = Candidates[pace].cardinal - candidate.cardinal;
+                float extraDiagonal = Candidates[pace].diagonal - candidate.diagonal;
                 if (extraCardinal < 0f)
                 {
                     extraCardinal = 0f;

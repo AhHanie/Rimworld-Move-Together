@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<LanguageData>
+    <MoveTogether.LoadingLabel>Move Together Loading</MoveTogether.LoadingLabel>
+    <MoveTogether.ToggleLabel>Move together</MoveTogether.ToggleLabel>
+    <MoveTogether.ToggleDesc>When enabled, this pawn takes part in group "Go here" orders: if it is faster than the slowest pawn in the order, it travels at that pawn's pace.\n\nThis applies to future group orders. Turning it off releases the pawn from its current group immediately.</MoveTogether.ToggleDesc>
+</LanguageData>
